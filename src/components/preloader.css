@@ -1,0 +1,125 @@
+.preloader {
+  position: fixed;
+  inset: 0;
+  background: #06070A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.loading-text {
+  color: white;
+  font-family: "Courier New", monospace;
+  margin-bottom: 40px;
+}
+
+.loading-dots {
+  animation: dots-blink 1.2s ease-in-out infinite;
+}
+
+.marquee {
+  position: relative;
+  height: 60px;
+  width: 80%;
+  background: white;
+  overflow: hidden;
+  contain: content;
+}
+
+/* BOTH animate */
+.runner,
+.bull {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  left: 100%;
+  transform: translate3d(0, 0, 0);
+  animation: scroll-left 3.4s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  image-rendering: auto;
+  opacity: 0;
+}
+
+.runner.is-running,
+.bull.is-running {
+  animation-play-state: running;
+  opacity: 1;
+}
+
+/* runner behind */
+.runner {
+  z-index: 2;
+}
+
+/* bull slightly ahead */
+.bull {
+  z-index: 1;
+  animation-delay: 0.14s;
+}
+
+/* tunnel fixed */
+.tunnel {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  z-index: 3;
+}
+
+.progress-wrap {
+  margin-top: 18px;
+}
+
+.progress-text {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  font-family: monospace;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+@keyframes scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-100vw - 220px), 0, 0);
+  }
+}
+
+@media (max-width: 768px) {
+  .loading-text {
+    margin-bottom: 28px;
+    font-size: 32px;
+    letter-spacing: 1px;
+  }
+
+  .marquee {
+    width: min(84vw, 320px);
+    height: 46px;
+  }
+
+  .progress-wrap {
+    margin-top: 14px;
+  }
+
+  .progress-text {
+    font-size: 12px;
+    letter-spacing: 1.4px;
+  }
+}
+
+@keyframes dots-blink {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
