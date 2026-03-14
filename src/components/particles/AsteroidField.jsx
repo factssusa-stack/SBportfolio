@@ -162,7 +162,7 @@ export default function AsteroidField() {
       />
       <Asteroid
         scrollRef={scrollRef}
-        baseY={-55}
+        baseY={-58}
         x={3}
         size={0.6}
         color="#8f3343"
