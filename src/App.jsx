@@ -1,12 +1,21 @@
 "use client";
 
-import ParticleSection from "./components/particles/ParticleSection";
-import TextOverlay from "./components/particles/TextOverlay";
 import Preloader from "./components/Preloader";
-import { useCallback, useEffect, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  startTransition,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
-const MIN_PRELOADER_MS = 5000;
-const READY_SETTLE_MS = 900;
+const ParticleSection = lazy(() => import("./components/particles/ParticleSection"));
+const TextOverlay = lazy(() => import("./components/particles/TextOverlay"));
+
+const MIN_PRELOADER_MS = 700;
+const READY_SETTLE_MS = 250;
+const PRELOADER_EXIT_MS = 220;
 
 export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
@@ -65,8 +74,10 @@ export default function App() {
     if (!sceneReady || !minTimeElapsed || !readySettled) return;
 
     const timer = setTimeout(() => {
-      setShowPreloader(false);
-    }, 350);
+      startTransition(() => {
+        setShowPreloader(false);
+      });
+    }, PRELOADER_EXIT_MS);
 
     return () => clearTimeout(timer);
   }, [sceneReady, minTimeElapsed, readySettled]);
@@ -89,8 +100,14 @@ export default function App() {
       {showPreloader && <Preloader isReady={sceneReady} />}
 
       <div style={{ position: "relative", width: "100%" }}>
-        <ParticleSection onReady={handleSceneReady} />
-        {!showPreloader && <TextOverlay />}
+        <Suspense fallback={null}>
+          <ParticleSection onReady={handleSceneReady} />
+        </Suspense>
+        {!showPreloader && (
+          <Suspense fallback={null}>
+            <TextOverlay />
+          </Suspense>
+        )}
       </div>
     </>
   );

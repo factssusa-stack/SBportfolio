@@ -2,6 +2,8 @@ import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
+const circleTexture = createCircleTexture();
+
 /* CIRCLE TEXTURE FOR ROUND PARTICLES */
 function createCircleTexture() {
   const size = 64;
@@ -21,7 +23,6 @@ function createCircleTexture() {
 /* DUST PARTICLES */
 function AsteroidDust({ count = 160, size = 0.025, color = "#ffab36" }) {
   const ref = useRef();
-  const circleTexture = useMemo(() => createCircleTexture(), []);
 
   const positions = useMemo(() => {
     const pseudo = (seed) => {

@@ -96,6 +96,7 @@ function scaleAndCenterPositions(source, scale = 1) {
 
 function getQualitySettings() {
   const width = typeof window !== "undefined" ? window.innerWidth : 1366;
+  const height = typeof window !== "undefined" ? window.innerHeight : 768;
   const memory =
     typeof navigator !== "undefined" && navigator.deviceMemory
       ? navigator.deviceMemory
@@ -110,93 +111,99 @@ function getQualitySettings() {
   const mobileConstrained = isMobile && (memory <= 6 || cores <= 6);
   const veryLargeScreen = width >= 1700;
   const largeScreen = width >= 1280;
+  const lowViewportArea = width * height <= 1280 * 720;
 
   if (mobileConstrained) {
     return {
       mobileLite: true,
-      maxPoints: 12000,
+      maxPoints: 5000,
       dpr: [0.8, 1],
-      floatAmplitude: 0.03,
-      rotationSpeed: 0.0045,
-      colorStride: 4,
-      particleStride: 3,
-      bloom: 0.03,
+      floatAmplitude: 0.024,
+      rotationSpeed: 0.0035,
+      colorStride: 5,
+      particleStride: 4,
+      bloom: 0,
       pointSize: 0.0044,
-      positionLerp: 0.1,
-      scrollLerp: 0.12,
+      positionLerp: 0.12,
+      scrollLerp: 0.14,
       showAsteroids: false,
-      scrollHeight: "760vh",
+      shouldCompileScene: false,
+      scrollHeight: "700vh",
     };
   }
 
   if (isMobile) {
     return {
       mobileLite: true,
-      maxPoints: 16000,
+      maxPoints: 7000,
       dpr: [0.85, 1],
-      floatAmplitude: 0.04,
-      rotationSpeed: 0.0055,
-      colorStride: 3,
-      particleStride: 3,
-      bloom: 0.035,
+      floatAmplitude: 0.03,
+      rotationSpeed: 0.0045,
+      colorStride: 4,
+      particleStride: 4,
+      bloom: 0.015,
       pointSize: 0.0042,
-      positionLerp: 0.1,
-      scrollLerp: 0.1,
-      showAsteroids: true,
-      scrollHeight: "800vh",
+      positionLerp: 0.11,
+      scrollLerp: 0.11,
+      showAsteroids: false,
+      shouldCompileScene: false,
+      scrollHeight: "740vh",
     };
   }
 
-  if (veryLargeScreen || constrained) {
+  if (veryLargeScreen || constrained || lowViewportArea) {
     return {
       mobileLite: false,
-      maxPoints: 42000,
+      maxPoints: 16000,
       dpr: [1, 1.05],
-      floatAmplitude: 0.04,
-      rotationSpeed: 0.006,
-      colorStride: 3,
-      particleStride: 2,
-      bloom: 0.05,
+      floatAmplitude: 0.03,
+      rotationSpeed: 0.0055,
+      colorStride: 4,
+      particleStride: 3,
+      bloom: constrained ? 0.02 : 0.04,
       pointSize: 0.004,
       positionLerp: 0.1,
       scrollLerp: 0.08,
-      showAsteroids: true,
-      scrollHeight: "900vh",
+      showAsteroids: !constrained,
+      shouldCompileScene: false,
+      scrollHeight: "820vh",
     };
   }
 
   if (largeScreen) {
     return {
       mobileLite: false,
-      maxPoints: 55000,
+      maxPoints: 24000,
       dpr: [1, 1.15],
-      floatAmplitude: 0.045,
-      rotationSpeed: 0.0075,
+      floatAmplitude: 0.038,
+      rotationSpeed: 0.0065,
       colorStride: 3,
-      particleStride: 2,
-      bloom: 0.07,
+      particleStride: 3,
+      bloom: 0.05,
       pointSize: 0.004,
       positionLerp: 0.09,
       scrollLerp: 0.08,
       showAsteroids: true,
-      scrollHeight: "900vh",
+      shouldCompileScene: true,
+      scrollHeight: "860vh",
     };
   }
 
   return {
     mobileLite: false,
-    maxPoints: 70000,
-    dpr: [1, 1.25],
-    floatAmplitude: 0.055,
-    rotationSpeed: 0.01,
-    colorStride: 2,
-    particleStride: 2,
-    bloom: 0.09,
+    maxPoints: 32000,
+    dpr: [1, 1.15],
+    floatAmplitude: 0.042,
+    rotationSpeed: 0.008,
+    colorStride: 3,
+    particleStride: 3,
+    bloom: 0.06,
     pointSize: 0.004,
     positionLerp: 0.08,
     scrollLerp: 0.07,
     showAsteroids: true,
-    scrollHeight: "900vh",
+    shouldCompileScene: true,
+    scrollHeight: "860vh",
   };
 }
 
@@ -236,7 +243,7 @@ function ParticleModel({ onReady, quality }) {
 
     const nextFrame = () =>
       new Promise((resolve) => {
-        setTimeout(resolve, 0);
+        requestAnimationFrame(() => resolve());
       });
 
     const getModelPositions = (scene) => {
@@ -290,7 +297,7 @@ function ParticleModel({ onReady, quality }) {
 
       const isSmallScreen =
         typeof window !== "undefined" ? window.innerWidth < 900 : false;
-      const batchSize = isSmallScreen ? 900 : 2000;
+      const batchSize = isSmallScreen ? 700 : 1500;
 
       for (let p = 0; p < totalPoints; p += batchSize) {
         const end = Math.min(p + batchSize, totalPoints);
@@ -463,14 +470,16 @@ function ParticleModel({ onReady, quality }) {
       scrollProgress.current = trigger.progress;
       smoothScroll.current = trigger.progress;
 
-      await nextFrame();
-      if (cancelled) return;
-      if (typeof gl.compileAsync === "function") {
-        await gl.compileAsync(scene, camera);
-      } else {
-        gl.compile(scene, camera);
+      if (quality.shouldCompileScene) {
+        await nextFrame();
+        if (cancelled) return;
+        if (typeof gl.compileAsync === "function") {
+          await gl.compileAsync(scene, camera);
+        } else {
+          gl.compile(scene, camera);
+        }
+        if (cancelled) return;
       }
-      if (cancelled) return;
 
       if (!readySentRef.current) {
         readySentRef.current = true;
@@ -485,7 +494,17 @@ function ParticleModel({ onReady, quality }) {
       if (trigger) trigger.kill();
       if (builtGeometry) builtGeometry.dispose();
     };
-  }, [m1.scene, m2.scene, m3.scene, m4.scene, quality.maxPoints, gl, scene, camera]);
+  }, [
+    m1.scene,
+    m2.scene,
+    m3.scene,
+    m4.scene,
+    quality.maxPoints,
+    quality.shouldCompileScene,
+    gl,
+    scene,
+    camera,
+  ]);
 
   useFrame((state) => {
     if (!geometryRef.current || !pointsRef.current || !floatPhaseRef.current) return;
@@ -681,10 +700,6 @@ function ParticleModel({ onReady, quality }) {
   );
 }
 
-MODEL_URLS.forEach((url) => {
-  useGLTF.preload(url);
-});
-
 export default function App({ onReady }) {
   const [quality, setQuality] = useState(() => getQualitySettings());
 
@@ -734,9 +749,11 @@ export default function App({ onReady }) {
           {quality.showAsteroids && <AsteroidField />}
           <ParticleModel onReady={onReady} quality={quality} />
 
-          <EffectComposer multisampling={0} disableNormalPass>
-            <Bloom intensity={quality.bloom} luminanceThreshold={0} />
-          </EffectComposer>
+          {quality.bloom > 0 && (
+            <EffectComposer multisampling={0} disableNormalPass>
+              <Bloom intensity={quality.bloom} luminanceThreshold={0} />
+            </EffectComposer>
+          )}
         </Canvas>
       </div>
     </div>
